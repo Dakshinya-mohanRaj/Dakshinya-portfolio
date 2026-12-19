@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
+import ConcaveCarousel from './components/ConcaveCarousel';
 import heroImg from './assets/hero.png';
 
 function useReveal(threshold = 0.15) {
@@ -180,6 +181,24 @@ const Projects = () => {
       desc: "RAG-powered assistant for chatting with your PDFs, DOCX and text using document-grounded vector search",
       live: "https://docubot-5fy3.onrender.com",
     },
+    {
+      tech: ["React", "Node.js", "PostgreSQL"],
+      title: "Project Slot 04",
+      desc: "Upcoming full-stack web application currently in design & build.",
+      placeholder: true,
+    },
+    {
+      tech: ["Next.js", "TypeScript", "API"],
+      title: "Project Slot 05",
+      desc: "Placeholder slot reserved for an upcoming interactive product.",
+      placeholder: true,
+    },
+    {
+      tech: ["Python", "AI / ML", "Cloud"],
+      title: "Project Slot 06",
+      desc: "Placeholder slot reserved for a future AI or developer tool.",
+      placeholder: true,
+    },
   ];
 
   return (
@@ -191,35 +210,9 @@ const Projects = () => {
           <a href="#" className="view-all mono">View all <span className="purple">~{'>'}</span></a>
         </div>
       </RevealDiv>
-      <div className="projects-list">
-        {projects.map((p, i) => (
-          <RevealDiv key={i} delay={i * 150}>
-            <div className="project-row">
-              <div className="project-img-wrap">
-                <img src={p.img} alt={p.title} />
-                <div className="project-img-overlay"></div>
-              </div>
-              <div className="project-info">
-                <div className="project-tech-row">
-                  {p.tech.map((t, j) => (
-                    <span key={j} className="tech-tag mono">{t}</span>
-                  ))}
-                </div>
-                <h3 className="project-title">{p.title}</h3>
-                <p className="project-desc gray">{p.desc}</p>
-                <a
-                  href={p.live}
-                  className="project-link mono"
-                  target={p.live.startsWith('http') ? "_blank" : "_self"}
-                  rel={p.live.startsWith('http') ? "noreferrer" : undefined}
-                >
-                  Live Demo <i className="fas fa-arrow-right"></i>
-                </a>
-              </div>
-            </div>
-          </RevealDiv>
-        ))}
-      </div>
+      <RevealDiv delay={120}>
+        <ConcaveCarousel items={projects} label="Featured projects" />
+      </RevealDiv>
     </section>
   );
 };
