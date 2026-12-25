@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import ConcaveCarousel from './components/ConcaveCarousel';
-import heroImg from './assets/hero.png';
+import heroVideo from './assets/hero-video.mp4';
 
 function useReveal(threshold = 0.15) {
   const ref = useRef(null);
@@ -52,15 +52,14 @@ const App = () => {
     <div className={`app ${menuOpen ? 'menu-open' : ''}`}>
       <Navbar menuOpen={menuOpen} setMenuOpen={setMenuOpen} scrolled={scrolled} />
       <SocialLinks />
-      <main className="container">
-        <div className="home-screen">
-          <Hero />
-          <Quote />
+      <main>
+        <HomeSection />
+        <div className="container">
+          <About />
+          <Skills />
+          <Projects />
+          <Contact />
         </div>
-        <About />
-        <Skills />
-        <Projects />
-        <Contact />
       </main>
       <Footer />
     </div>
@@ -103,50 +102,159 @@ const SocialLinks = () => (
   </div>
 );
 
-const Hero = () => (
-  <section id="home" className="hero">
-    <div className="hero-glow"></div>
-    <div className="hero-content">
-      <p className="hero-greeting mono purple">Hello,</p>
-      <h1 className="hero-title">
-        <span className="purple">Dakshinya</span> MohanRaj<br />
-        Full Stack Developer
-      </h1>
-      <p className="hero-desc gray">
-        Building end-to-end web solutions with modern technologies.
-      </p>
-      <div className="hero-actions">
-        <a href="#projects" className="btn-primary mono">View Projects</a>
-        <button className="btn-ghost mono" onClick={() => {
-          const el = document.getElementById('about');
-          if (el) {
-            const y = el.getBoundingClientRect().top + window.scrollY - 100;
-            window.scrollTo({ top: y, behavior: 'smooth' });
-          }
-        }}>About Me</button>
+const HomeSection = () => {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(true);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      video.pause();
+      setPlaying(false);
+      return undefined;
+    }
+
+    let unlockCleanup = () => {};
+
+    const startWithVoice = () => {
+      video.muted = false;
+      video.volume = 1;
+      video.play()
+        .then(() => {
+          setMuted(false);
+          setPlaying(true);
+        })
+        .catch(() => {
+          // Browsers block unmuted autoplay until first user gesture; play muted and unmute on first interaction
+          video.muted = true;
+          setMuted(true);
+          video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+
+          const unlockAudio = () => {
+            video.muted = false;
+            video.volume = 1;
+            setMuted(false);
+            if (video.paused) {
+              video.play().then(() => setPlaying(true)).catch(() => {});
+            }
+            unlockCleanup();
+          };
+
+          window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+          window.addEventListener('keydown', unlockAudio, { once: true });
+          window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+
+          unlockCleanup = () => {
+            window.removeEventListener('pointerdown', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+            window.removeEventListener('touchstart', unlockAudio);
+          };
+        });
+    };
+
+    startWithVoice();
+    return () => unlockCleanup();
+  }, []);
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      video.play().then(() => setPlaying(true)).catch(() => {});
+    } else {
+      video.pause();
+      setPlaying(false);
+    }
+  };
+
+  const toggleMute = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const nextMuted = !muted;
+    video.muted = nextMuted;
+    if (!nextMuted) video.volume = 1;
+    setMuted(nextMuted);
+    if (!nextMuted && video.paused) {
+      video.play().then(() => setPlaying(true)).catch(() => {});
+    }
+  };
+
+  return (
+    <section id="home" className="home-screen">
+      <div className="home-video-bg">
+        <video
+          ref={videoRef}
+          className="home-video"
+          src={heroVideo}
+          autoPlay
+          loop
+          muted={muted}
+          playsInline
+          preload="auto"
+          aria-label="Dakshinya MohanRaj introduction video"
+        />
+        <div className="home-video-scrim" aria-hidden="true" />
       </div>
-    </div>
-    <div className="hero-visual">
-      <div className="hero-image-ring">
-        <div className="ring r1"></div>
-        <div className="ring r2"></div>
-        <div className="image-wrapper-hero">
-          <img
-            src={heroImg}
-            alt="Dakshinya"
-            draggable="false"
-            onError={(e) => {
-              e.target.src = "/hero.png";
-            }}
-          />
+
+      <div className="container home-inner">
+        <div className="hero">
+          <div className="hero-spacer" aria-hidden="true" />
+          <div className="hero-content">
+            <div className="hero-meta">
+              <p className="hero-greeting mono purple">Hello,</p>
+              <span className="hero-badge mono">
+                <span className="purple">{'<'}</span>open to work<span className="purple">{'/>'}</span>
+              </span>
+            </div>
+            <h1 className="hero-title">
+              <span className="purple">Dakshinya</span> MohanRaj<br />
+              Full Stack Developer
+            </h1>
+            <p className="hero-desc gray">
+              Building end-to-end web solutions with modern technologies.
+            </p>
+            <div className="hero-actions">
+              <a href="#projects" className="btn-primary mono">View Projects</a>
+              <button className="btn-ghost mono" onClick={() => {
+                const el = document.getElementById('about');
+                if (el) {
+                  const y = el.getBoundingClientRect().top + window.scrollY - 100;
+                  window.scrollTo({ top: y, behavior: 'smooth' });
+                }
+              }}>About Me</button>
+            </div>
+          </div>
         </div>
+        <Quote />
       </div>
-      <div className="hero-badge mono">
-        <span className="purple">{'<'}</span>open to work<span className="purple">{'/>'}</span>
+
+      <div className="home-video-controls">
+        <button
+          type="button"
+          className="hero-media-btn"
+          onClick={togglePlay}
+          aria-label={playing ? 'Pause intro video' : 'Play intro video'}
+          title={playing ? 'Pause video' : 'Play video'}
+        >
+          <i className={`fas ${playing ? 'fa-pause' : 'fa-play'}`} aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          className="hero-media-btn"
+          onClick={toggleMute}
+          aria-label={muted ? 'Unmute intro video' : 'Mute intro video'}
+          title={muted ? 'Turn sound on' : 'Mute sound'}
+        >
+          <i className={`fas ${muted ? 'fa-volume-xmark' : 'fa-volume-high'}`} aria-hidden="true"></i>
+        </button>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const Quote = () => (
   <div className="quote-section">
