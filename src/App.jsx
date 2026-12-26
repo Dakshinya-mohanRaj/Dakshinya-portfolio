@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
-import ConcaveCarousel from './components/ConcaveCarousel';
+import CircularCarousel from './components/CircularCarousel';
 import heroVideo from './assets/hero-video.mp4';
 
 function useReveal(threshold = 0.15) {
@@ -38,9 +38,12 @@ function RevealDiv({ className = '', children, delay = 0, ...props }) {
   );
 }
 
+const SECTION_IDS = ['home', 'about', 'skills', 'projects', 'contact'];
+
 const App = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -48,28 +51,65 @@ const App = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    const sections = SECTION_IDS
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    if (sections.length === 0) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-40% 0px -40% 0px', threshold: [0, 0.25, 0.5, 0.75] }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+
+    const onSnapChange = (e) => {
+      const id = e.snapTargetBlock?.id;
+      if (id && SECTION_IDS.includes(id)) {
+        setActiveSection(id);
+      }
+    };
+    document.addEventListener('scrollsnapchange', onSnapChange);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('scrollsnapchange', onSnapChange);
+    };
+  }, []);
+
   return (
     <div className={`app ${menuOpen ? 'menu-open' : ''}`}>
-      <Navbar menuOpen={menuOpen} setMenuOpen={setMenuOpen} scrolled={scrolled} />
+      <Navbar
+        menuOpen={menuOpen}
+        setMenuOpen={setMenuOpen}
+        scrolled={scrolled}
+        activeSection={activeSection}
+        setActiveSection={setActiveSection}
+      />
       <SocialLinks />
       <main>
         <HomeSection />
-        <div className="container">
-          <About />
-          <Skills />
-          <Projects />
-          <Contact />
-        </div>
+        <About />
+        <Skills />
+        <Projects />
+        <Contact />
       </main>
-      <Footer />
     </div>
   );
 };
 
-const Navbar = ({ menuOpen, setMenuOpen, scrolled }) => (
+const Navbar = ({ menuOpen, setMenuOpen, scrolled, activeSection, setActiveSection }) => (
   <header className={`navbar ${scrolled ? 'scrolled' : ''}`}>
     <div className="container nav-container">
-      <a href="#home" className="logo mono">
+      <a href="#home" className="logo mono" onClick={() => setActiveSection('home')}>
         <span className="purple">{"</>"}</span> Dakshinya
       </a>
       <div className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>
@@ -77,15 +117,27 @@ const Navbar = ({ menuOpen, setMenuOpen, scrolled }) => (
         <span className={`bar ${menuOpen ? 'open' : ''}`}></span>
         <span className={`bar ${menuOpen ? 'open' : ''}`}></span>
       </div>
-      <nav className={`nav-menu ${menuOpen ? 'active' : ''}`}>
+      <nav className={`nav-menu ${menuOpen ? 'active' : ''}`} aria-label="Primary navigation">
         <ul className="nav-links mono">
-          {['home', 'about', 'skills', 'projects', 'contacts'].map((item) => (
-            <li key={item}>
-              <a href={`#${item === 'contacts' ? 'contact' : item}`} onClick={() => setMenuOpen(false)}>
-                <span className="purple">#</span>{item}
-              </a>
-            </li>
-          ))}
+          {['home', 'about', 'skills', 'projects', 'contacts'].map((item) => {
+            const targetId = item === 'contacts' ? 'contact' : item;
+            const isActive = activeSection === targetId;
+            return (
+              <li key={item}>
+                <a
+                  href={`#${targetId}`}
+                  className={isActive ? 'active' : ''}
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => {
+                    setActiveSection(targetId);
+                    setMenuOpen(false);
+                  }}
+                >
+                  <span className="purple">#</span>{item}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>
@@ -118,7 +170,7 @@ const HomeSection = () => {
       return undefined;
     }
 
-    let unlockCleanup = () => {};
+    let unlockCleanup = () => { };
 
     const startWithVoice = () => {
       video.muted = false;
@@ -139,7 +191,7 @@ const HomeSection = () => {
             video.volume = 1;
             setMuted(false);
             if (video.paused) {
-              video.play().then(() => setPlaying(true)).catch(() => {});
+              video.play().then(() => setPlaying(true)).catch(() => { });
             }
             unlockCleanup();
           };
@@ -164,7 +216,7 @@ const HomeSection = () => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      video.play().then(() => setPlaying(true)).catch(() => {});
+      video.play().then(() => setPlaying(true)).catch(() => { });
     } else {
       video.pause();
       setPlaying(false);
@@ -179,12 +231,12 @@ const HomeSection = () => {
     if (!nextMuted) video.volume = 1;
     setMuted(nextMuted);
     if (!nextMuted && video.paused) {
-      video.play().then(() => setPlaying(true)).catch(() => {});
+      video.play().then(() => setPlaying(true)).catch(() => { });
     }
   };
 
   return (
-    <section id="home" className="home-screen">
+    <section id="home" tabIndex={-1} className="page-section home-screen">
       <div className="home-video-bg">
         <video
           ref={videoRef}
@@ -222,8 +274,8 @@ const HomeSection = () => {
               <button className="btn-ghost mono" onClick={() => {
                 const el = document.getElementById('about');
                 if (el) {
-                  const y = el.getBoundingClientRect().top + window.scrollY - 100;
-                  window.scrollTo({ top: y, behavior: 'smooth' });
+                  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                  el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
                 }
               }}>About Me</button>
             </div>
@@ -289,38 +341,71 @@ const Projects = () => {
       desc: "RAG-powered assistant for chatting with your PDFs, DOCX and text using document-grounded vector search",
       live: "https://docubot-5fy3.onrender.com",
     },
-    {
-      tech: ["React", "Node.js", "PostgreSQL"],
-      title: "Project Slot 04",
-      desc: "Upcoming full-stack web application currently in design & build.",
-      placeholder: true,
-    },
-    {
-      tech: ["Next.js", "TypeScript", "API"],
-      title: "Project Slot 05",
-      desc: "Placeholder slot reserved for an upcoming interactive product.",
-      placeholder: true,
-    },
-    {
-      tech: ["Python", "AI / ML", "Cloud"],
-      title: "Project Slot 06",
-      desc: "Placeholder slot reserved for a future AI or developer tool.",
-      placeholder: true,
-    },
   ];
 
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const carouselItems = projects.map((p) => ({
+    src: p.img,
+    alt: p.title,
+    title: p.title,
+    subtitle: p.tech.slice(0, 3).join(' · ')
+  }));
+
+  const activeProject = projects[activeIndex] ?? projects[0];
+
   return (
-    <section id="projects" className="projects">
-      <RevealDiv>
-        <div className="section-header">
-          <h2 className="mono"><span className="purple">#</span>projects</h2>
-          <div className="line"></div>
-          <a href="#" className="view-all mono">View all <span className="purple">~{'>'}</span></a>
-        </div>
-      </RevealDiv>
-      <RevealDiv delay={120}>
-        <ConcaveCarousel items={projects} label="Featured projects" />
-      </RevealDiv>
+    <section id="projects" tabIndex={-1} className="page-section projects">
+      <div className="container section-inner">
+        <RevealDiv>
+          <div className="section-header">
+            <h2 className="mono"><span className="purple">#</span>projects</h2>
+            <div className="line"></div>
+            <a href={activeProject.live} target="_blank" rel="noreferrer" className="view-all mono">
+              Live Demo <span className="purple">~{'>'}</span>
+            </a>
+          </div>
+        </RevealDiv>
+
+        <RevealDiv delay={120}>
+          <div className="circular-projects-wrap">
+            <div className="circular-projects-stage">
+              <CircularCarousel
+                items={carouselItems}
+                preset="cylinder"
+                intro="rise"
+                cardWidth={230}
+                aspectRatio={1.15}
+                gap={28}
+                speed={14}
+                fadeColor="#0a0a0a"
+                captions
+                onChange={setActiveIndex}
+                onItemClick={(_item, index) => setActiveIndex(index)}
+              />
+            </div>
+
+            <div className="circular-project-bar">
+              <div className="circular-project-info">
+                <div className="project-tech-row">
+                  {activeProject.tech.map((t) => (
+                    <span key={t} className="tech-tag mono">{t}</span>
+                  ))}
+                </div>
+                <p className="project-desc gray">{activeProject.desc}</p>
+              </div>
+              <a
+                href={activeProject.live}
+                className="btn-primary mono project-live-btn"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Live Demo <i className="fas fa-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </RevealDiv>
+      </div>
     </section>
   );
 };
@@ -389,52 +474,54 @@ const Skills = () => {
   };
 
   return (
-    <section id="skills" className="skills">
-      <RevealDiv>
-        <div className="section-header">
-          <h2 className="mono"><span className="purple">#</span>skills</h2>
-          <div className="line"></div>
-        </div>
-      </RevealDiv>
-      <RevealDiv delay={100}>
-        <div className="skill-tabs">
-          {categories.map((c) => {
-            const count =
-              c.id === "all"
-                ? skillList.length
-                : skillList.filter((s) => s.cat === c.id).length;
-            return (
-              <button
-                key={c.id}
-                className={`skill-tab mono ${activeCat === c.id ? "active" : ""}`}
-                style={{ "--tab-color": c.color }}
-                onClick={() => setActiveCat(c.id)}
+    <section id="skills" tabIndex={-1} className="page-section skills">
+      <div className="container section-inner">
+        <RevealDiv>
+          <div className="section-header">
+            <h2 className="mono"><span className="purple">#</span>skills</h2>
+            <div className="line"></div>
+          </div>
+        </RevealDiv>
+        <RevealDiv delay={100}>
+          <div className="skill-tabs">
+            {categories.map((c) => {
+              const count =
+                c.id === "all"
+                  ? skillList.length
+                  : skillList.filter((s) => s.cat === c.id).length;
+              return (
+                <button
+                  key={c.id}
+                  className={`skill-tab mono ${activeCat === c.id ? "active" : ""}`}
+                  style={{ "--tab-color": c.color }}
+                  onClick={() => setActiveCat(c.id)}
+                >
+                  {c.label}
+                  <span className="skill-tab-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </RevealDiv>
+        <div ref={gridRef} className="skills-grid">
+          <div className="skills-grid-inner" key={activeCat}>
+            {filtered.map((s, i) => (
+              <div
+                key={`${s.name}-${i}`}
+                className="skill-card"
+                style={{ "--skill-color": s.color, "--i": i }}
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+                onClick={handlePulse}
               >
-                {c.label}
-                <span className="skill-tab-count">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-      </RevealDiv>
-      <div ref={gridRef} className="skills-grid">
-        <div className="skills-grid-inner" key={activeCat}>
-          {filtered.map((s, i) => (
-            <div
-              key={`${s.name}-${i}`}
-              className="skill-card"
-              style={{ "--skill-color": s.color, "--i": i }}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
-              onClick={handlePulse}
-            >
-              <div className="skill-card-inner">
-                <div className="skill-card-glow" />
-                <i className={s.icon}></i>
-                <span className="mono">{s.name}</span>
+                <div className="skill-card-inner">
+                  <div className="skill-card-glow" />
+                  <i className={s.icon}></i>
+                  <span className="mono">{s.name}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -442,26 +529,28 @@ const Skills = () => {
 };
 
 const About = () => (
-  <section id="about" className="about">
-    <RevealDiv>
-      <div className="section-header">
-        <h2 className="mono"><span className="purple">#</span>about-me</h2>
-        <div className="line"></div>
+  <section id="about" tabIndex={-1} className="page-section about">
+    <div className="container section-inner">
+      <RevealDiv>
+        <div className="section-header">
+          <h2 className="mono"><span className="purple">#</span>about-me</h2>
+          <div className="line"></div>
+        </div>
+      </RevealDiv>
+      <div className="about-layout">
+        <RevealDiv className="about-text" delay={100}>
+          <p className="about-intro">Behind the code</p>
+          <p className="gray">
+            I'm a 3rd year Computer Science Engineering student at K S R College with a passion for full stack development. I work across the entire stack — from crafting responsive UIs to designing APIs and managing databases — to build complete, production-ready applications.
+          </p>
+          <p className="gray">
+            I enjoy turning complex problems into simple, intuitive solutions. Every project is an opportunity to refine my craft, learn something new, and push what's possible on the web.
+          </p>
+        </RevealDiv>
+        <RevealDiv className="about-visual" delay={300}>
+          <TypeTerminal />
+        </RevealDiv>
       </div>
-    </RevealDiv>
-    <div className="about-layout">
-      <RevealDiv className="about-text" delay={100}>
-        <p className="about-intro">Behind the code</p>
-        <p className="gray">
-          I'm a 3rd year Computer Science Engineering student at K S R College with a passion for full stack development. I work across the entire stack — from crafting responsive UIs to designing APIs and managing databases — to build complete, production-ready applications.
-        </p>
-        <p className="gray">
-          I enjoy turning complex problems into simple, intuitive solutions. Every project is an opportunity to refine my craft, learn something new, and push what's possible on the web.
-        </p>
-      </RevealDiv>
-      <RevealDiv className="about-visual" delay={300}>
-        <TypeTerminal />
-      </RevealDiv>
     </div>
   </section>
 );
@@ -581,9 +670,9 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="contact">
+    <section id="contact" tabIndex={-1} className="page-section contact">
       <div className="contact-bg-orb" />
-      <div className="contact-inner">
+      <div className="container section-inner contact-inner">
         <RevealDiv>
           <div className="section-header" style={{ justifyContent: 'center' }}>
             <h2 className="mono"><span className="purple">#</span>contacts</h2>
@@ -646,6 +735,7 @@ const Contact = () => {
           </RevealDiv>
         </div>
       </div>
+      <Footer />
     </section>
   );
 };
